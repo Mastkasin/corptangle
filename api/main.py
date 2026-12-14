@@ -1,4 +1,5 @@
 import os
+import re
 import time
 import urllib.parse
 import datetime
@@ -118,6 +119,125 @@ def scrape_wikipedia_context(topic: str) -> str:
         print(f"Wikipedia scrape error: {e}")
     return ""
 
+# In-memory cache so once a working, low-token model is found, we reuse it immediately
+_CACHED_MODELS: dict[int, str] = {}
+
+# Non-text or specialized models to ignore during automatic model discovery
+_EXCLUDED_MODEL_KEYWORDS = (
+    "tts", "image", "live", "transcribe", "embedding", "aqa",
+    "imagen", "veo", "lyria", "robotics", "nano-banana", "omni",
+    "gemma", "learnlm", "cyber", "vision"
+)
+
+def _extract_version_tuple(model_name: str) -> tuple[int, int]:
+    """Extracts (major, minor) version numbers from a model ID for sorting."""
+    match = re.search(r"gemini-(\d+)(?:\.(\d+))?", model_name)
+    if not match:
+        return (0, 0)
+    return (int(match.group(1)), int(match.group(2) or 0))
+
+def _discover_lightest_models(client: genai.Client, compute: int) -> List[str]:
+    """
+    Queries the Gemini API live catalog and returns supported text models
+    ranked from lowest token/cost tier to highest, preferring newest versions.
+    """
+    candidates = []
+    try:
+        for m in client.models.list():
+            raw_name = getattr(m, "name", "") or ""
+            name = raw_name.replace("models/", "").strip()
+            if not name.startswith("gemini-"):
+                continue
+            if any(bad in name.lower() for bad in _EXCLUDED_MODEL_KEYWORDS):
+                continue
+
+            actions = (
+                getattr(m, "supported_actions", None)
+                or getattr(m, "supported_generation_methods", None)
+                or []
+            )
+            if actions and "generateContent" not in actions:
+                continue
+
+            lower = name.lower()
+            major, minor = _extract_version_tuple(lower)
+
+            # Rank by efficiency tier (0 = fewest tokens / cheapest)
+            if compute == 3:
+                if "hydrogen" in lower:
+                    tier = 0
+                elif "flash" in lower and "lite" not in lower:
+                    tier = 1
+                elif "flash-lite" in lower:
+                    tier = 2
+                else:
+                    tier = 3
+            else:
+                if "flash-lite" in lower:
+                    tier = 0
+                elif "hydrogen" in lower:
+                    tier = 1
+                elif "flash" in lower:
+                    tier = 2
+                else:
+                    tier = 3
+
+            # Prefer stable over preview when same tier & version
+            is_preview = 1 if ("preview" in lower or "exp" in lower) else 0
+            candidates.append(((tier, -major, -minor, is_preview), name))
+
+        candidates.sort(key=lambda item: item[0])
+        return [name for _, name in candidates[:6]]
+    except Exception as e:
+        print(f"Model auto-discovery error: {e}")
+        return []
+
+def _build_config(model_name: str, compute: int, include_thinking: bool = True) -> types.GenerateContentConfig:
+    """
+    Builds a token-efficient GenerateContentConfig.
+    Limits hidden thinking tokens so free-tier quotas last much longer.
+    """
+    kwargs = {
+        "response_mime_type": "application/json",
+        "response_schema": NetworkData,
+    }
+
+    if include_thinking and hasattr(types, "ThinkingConfig") and hasattr(types, "ThinkingLevel"):
+        lower = model_name.lower()
+        # Gemini 4 and Pro models require at least LOW; Flash-Lite supports MINIMAL
+        supports_minimal = ("flash-lite" in lower or "3-flash" in lower or "3.5-flash" in lower or "3.6-flash" in lower)
+        if compute == 1:
+            level = types.ThinkingLevel.MINIMAL if supports_minimal else types.ThinkingLevel.LOW
+        elif compute == 2:
+            level = types.ThinkingLevel.MINIMAL if supports_minimal else types.ThinkingLevel.LOW
+        else:
+            level = types.ThinkingLevel.MEDIUM
+
+        kwargs["thinking_config"] = types.ThinkingConfig(thinking_level=level)
+
+    return types.GenerateContentConfig(**kwargs)
+
+def _call_model(client: genai.Client, model_name: str, prompt: str, compute: int) -> NetworkData:
+    """Calls a single Gemini model, falling back cleanly if thinking_level isn't supported."""
+    try:
+        response = client.models.generate_content(
+            model=model_name,
+            contents=prompt,
+            config=_build_config(model_name, compute, include_thinking=True),
+        )
+        return NetworkData.model_validate_json(response.text)
+    except Exception as e:
+        err_msg = str(e).lower()
+        # If a future model rejects thinking_level, retry once with default thinking settings
+        if "400" in err_msg and "thinking" in err_msg:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=_build_config(model_name, compute, include_thinking=False),
+            )
+            return NetworkData.model_validate_json(response.text)
+        raise
+
 def extract_network_data(news_text: str, topic: str, companies: int = 20, compute: int = 2) -> NetworkData:
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
@@ -125,50 +245,91 @@ def extract_network_data(news_text: str, topic: str, companies: int = 20, comput
 
     client = genai.Client(api_key=api_key)
 
-    if compute == 1:
-        models_to_try = ['gemini-2.5-flash', 'gemini-3-flash-preview']
-        depth_instruction = "Keep it strictly to the absolute biggest and most famous key players."
-    elif compute == 3:
-        models_to_try = ['gemini-2.5-pro', 'gemini-3-flash-preview']
-        depth_instruction = "Be extremely detailed! Identify major players, but ALSO obscure subsidiaries and indirect competitors."
+    # Optional manual override via Vercel Environment Variable (GEMINI_MODEL)
+    env_override = os.environ.get("GEMINI_MODEL", "").strip()
+
+    # Rolling Google aliases auto-update when older models retire; Flash-Lite uses the fewest tokens
+    if compute == 3:
+        preferred_models = [
+            "gemini-4-hydrogen",
+            "gemini-flash-latest",
+            "gemini-3.8-flash",
+            "gemini-flash-lite-latest",
+            "gemini-3.5-flash-lite",
+        ]
+        depth_instruction = "Include major players as well as key subsidiaries and indirect competitors."
+    elif compute == 1:
+        preferred_models = [
+            "gemini-flash-lite-latest",
+            "gemini-3.5-flash-lite",
+            "gemini-4-hydrogen",
+            "gemini-flash-latest",
+        ]
+        depth_instruction = "Keep it strictly to the biggest and most well-known key players."
     else:
-        models_to_try = ['gemini-3-flash-preview', 'gemini-2.5-flash']
-        depth_instruction = "Provide a well-balanced and detailed network."
+        preferred_models = [
+            "gemini-flash-lite-latest",
+            "gemini-3.5-flash-lite",
+            "gemini-4-hydrogen",
+            "gemini-flash-latest",
+        ]
+        depth_instruction = "Provide a balanced, accurate corporate network."
+
+    # Build deduplicated candidate queue: optional env override -> cached winner -> rolling aliases
+    models_to_try: List[str] = []
+    for candidate in ([env_override] if env_override else []) + ([_CACHED_MODELS[compute]] if compute in _CACHED_MODELS else []) + preferred_models:
+        if candidate and candidate not in models_to_try:
+            models_to_try.append(candidate)
+
+    # Trim scraped context to keep input token count lean
+    trimmed_context = news_text.strip()[:2500] if news_text and news_text.strip() else "Use your own knowledge."
 
     prompt = f"""
-    You are a financial analyst. Analyze the following topic: '{topic}'.
-    Below is up-to-date context from Wikipedia/News.
-    Use your vast knowledge base to build a corporate network map around this topic.
+    You are a financial analyst mapping the corporate network for: '{topic}'.
 
     Rules:
-    1. Identify ABOUT {companies} relevant companies. {depth_instruction}
-    2. Estimate their relative market power/size (10-100), their official web domain, and provide a short description.
-    3. CRUCIAL: EVERY company in the 'companies' list MUST appear at least once in the 'relations' list. NO isolated/floating companies.
-    4. Identify relationships ('ownership', 'partnership', 'competitor') with a clear title, strength (1-10), and a 2-3 sentence explanation.
+    1. Identify about {companies} relevant companies. {depth_instruction}
+    2. For each company give: numeric id, official label, web domain, relative market power (10-100), and a concise 1-2 sentence description.
+    3. CRUCIAL: Every company in 'companies' MUST appear at least once in 'relations' (no isolated nodes).
+    4. Identify 'ownership', 'partnership', and 'competitor' relations with a short title, strength (1-10), and a concise 1-2 sentence explanation.
 
-    Available Context:
-    {news_text if news_text.strip() else "USE YOUR OWN EXTENSIVE KNOWLEDGE."}
+    Context:
+    {trimmed_context}
     """
 
-    max_retries = 2
     last_exception = None
+    tried = set()
 
-    for model_name in models_to_try:
-        for attempt in range(max_retries):
-            try:
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        response_mime_type="application/json",
-                        response_schema=NetworkData,
-                        temperature=0.2,
-                    ),
-                )
-                return NetworkData.model_validate_json(response.text)
-            except Exception as e:
-                last_exception = e
-                time.sleep(1)
+    def try_candidates(candidate_list: List[str]) -> NetworkData | None:
+        nonlocal last_exception
+        for model_name in candidate_list:
+            if model_name in tried:
+                continue
+            tried.add(model_name)
+            for attempt in range(2):
+                try:
+                    result = _call_model(client, model_name, prompt, compute)
+                    _CACHED_MODELS[compute] = model_name
+                    return result
+                except Exception as e:
+                    last_exception = e
+                    err_str = str(e)
+                    # Skip retries immediately on retired/unsupported models (404 / 403 / 400)
+                    if any(code in err_str for code in ("404", "NOT_FOUND", "403", "PERMISSION_DENIED", "400")):
+                        break
+                    time.sleep(1)
+        return None
+
+    # Pass 1: Try cached winner and Google's rolling auto-updating aliases
+    result = try_candidates(models_to_try)
+    if result is not None:
+        return result
+
+    # Pass 2: Auto-discover live supported models from the API ranked by lowest token usage
+    discovered = _discover_lightest_models(client, compute)
+    result = try_candidates(discovered)
+    if result is not None:
+        return result
 
     raise last_exception
 

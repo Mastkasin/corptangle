@@ -4,120 +4,63 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CorpTangle — Interactive Corporate Network</title>
+    <!-- Custom Inline SVG Favicon matching the Ownership / Partnership / Rival legend -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316161a'/%3E%3Cpath d='M8 10 L24 10 L16 24 Z' fill='none' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='2.2'/%3E%3Ccircle cx='8' cy='10' r='4.2' fill='%233498db'/%3E%3Ccircle cx='24' cy='10' r='4.2' fill='%232ecc71'/%3E%3Ccircle cx='16' cy='24' r='4.2' fill='%23e74c3c'/%3E%3C/svg%3E">
+    <!-- Vis.js Network Library -->
     <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
-    
+
     <style>
         /* Base Layout & Dark Theme */
-        body, html { 
-            margin: 0; padding: 0; width: 100vw; height: 100vh; 
-            background-color: #121212; 
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-            overflow: hidden; color: #fff; 
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #121212;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            color: #fff;
         }
-        #network-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
-        
-        /* UI Floating Elements */
-        .ui-layer { 
-            position: absolute; z-index: 10; 
-            background: rgba(22, 22, 26, 0.85); 
-            backdrop-filter: blur(10px); 
-            border: 1px solid rgba(255,255,255,0.1); 
-            border-radius: 12px; 
-        }
-        
-        /* Search Box */
-        #search-box { 
-            top: 20px; left: 50%; transform: translateX(-50%); 
-            padding: 10px 20px; display: flex; gap: 10px; 
-            align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.3); 
-        }
-        #topic-input { 
-            background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); 
-            color: white; padding: 8px 15px; border-radius: 6px; 
-            outline: none; width: 250px; font-size: 14px; 
-        }
-        #topic-input:focus { border-color: #3498db; }
-        #search-box button { 
-            background: #fff; color: #000; border: none; 
-            padding: 8px 16px; border-radius: 6px; cursor: pointer; 
-            font-weight: bold; font-size: 14px; transition: 0.2s; 
-        }
-        #search-box button:hover { background: #e0e0e0; }
-
-        /* Settings Panel */
-        #settings-panel {
-            top: 75px; left: 50%; transform: translateX(-50%);
-            padding: 15px 20px; display: none; width: 280px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
-            z-index: 20;
-        }
-        .setting-group { margin-bottom: 12px; }
-        .setting-group label { display: flex; justify-content: space-between; font-size: 13px; color: #ccc; margin-bottom: 6px; }
-        .setting-group input[type=range] { width: 100%; accent-color: #3498db; cursor: pointer; }
-        
-        /* Legend */
-        #legend { bottom: 20px; left: 20px; padding: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
-        .legend-item { display: flex; align-items: center; margin-bottom: 8px; font-size: 13px; color: #ccc; }
-        .color-box { width: 20px; height: 4px; margin-right: 10px; border-radius: 2px; }
-
-        /* Status Messages */
-        #status-message {
-            position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
-            background: rgba(52, 152, 219, 0.2); color: #3498db; padding: 8px 16px;
-            border-radius: 20px; border: 1px solid rgba(52, 152, 219, 0.4);
-            font-size: 14px; display: none; z-index: 10;
+        #network-container {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
         }
 
-        /* Right Side Panel for Details */
-        #details-panel {
-            position: fixed; top: 0; right: -420px; width: 400px; max-width: 90vw;
-            height: 100vh; background: rgba(22, 22, 26, 0.95); backdrop-filter: blur(15px);
-            border-left: 1px solid rgba(255, 255, 255, 0.1); z-index: 100;
-            transition: right 0.3s ease-in-out; box-shadow: -10px 0 30px rgba(0,0,0,0.5);
-            padding: 25px; box-sizing: border-box; overflow-y: auto; color: #e0e0e0;
-        }
-        #details-panel.open { right: 0; }
-        .close-btn {
-            position: absolute; top: 15px; right: 20px; background: rgba(255,255,255,0.1);
-            border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%;
-            font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
-        }
-        .close-btn:hover { background: rgba(255,255,255,0.25); }
-
-        .panel-badge {
-            display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 12px;
-            font-weight: bold; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+        /* Floating Glassmorphic UI Elements */
+        .ui-layer {
+            position: absolute;
+            z-index: 10;
+            background: rgba(22, 22, 26, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
         }
 
-        .panel-badge.ownership { background: rgba(52, 152, 219, 0.2); color: #3498db; border: 1px solid #3498db; }
-        .panel-badge.partnership { background: rgba(46, 204, 113, 0.2); color: #2ecc71; border: 1px solid #2ecc71; }
-        .panel-badge.competitor { background: rgba(231, 76, 60, 0.2); color: #e74c3c; border: 1px solid #e74c3c; }
-        .panel-badge.company { background: rgba(155, 89, 182, 0.2); color: #9b59b6; border: 1px solid #9b59b6; }
-
-        .wiki-content p { line-height: 1.6; font-size: 14px; color: #ccc; margin-bottom: 15px; }
-        .wiki-content a { color: #3498db; text-decoration: underline; }
-        .wiki-content a:hover { color: #5dade2; }
-
-        .source-link { margin-top: 25px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 13px; color: #888; }
-        .source-link a { color: #3498db; text-decoration: none; font-weight: 500; }
-        .source-link a:hover { text-decoration: underline; }
-
-        /* CorpTangle Top-Left Brand Badge */
+        /* Top-Left Brand Badge */
         #brand-badge {
-            top: 20px; left: 20px;
+            top: 20px;
+            left: 20px;
             padding: 10px 16px;
-            display: flex; align-items: center; gap: 10px;
-            text-decoration: none; color: #fff;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
             transition: border-color 0.2s, transform 0.2s;
         }
         #brand-badge:hover {
-            border-color: rgba(255,255,255,0.28);
+            border-color: rgba(255, 255, 255, 0.28);
             transform: translateY(-1px);
         }
         .brand-name {
-            font-size: 16px; font-weight: 700; letter-spacing: -0.3px;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
         }
         .brand-accent {
             background: linear-gradient(90deg, #3498db, #2ecc71);
@@ -125,47 +68,282 @@
             -webkit-text-fill-color: transparent;
         }
 
-        /* Welcome Empty State */
+        /* Search Bar */
+        #search-box {
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 16px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            max-width: calc(100vw - 32px);
+            box-sizing: border-box;
+        }
+        #topic-input {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 14px;
+            border-radius: 8px;
+            outline: none;
+            width: 250px;
+            max-width: 50vw;
+            font-size: 14px;
+        }
+        #topic-input:focus {
+            border-color: #3498db;
+        }
+        #search-box button {
+            background: #fff;
+            color: #000;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        #search-box button:hover {
+            background: #e0e0e0;
+        }
+        #settings-btn {
+            background: none !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            color: #fff !important;
+            padding: 8px 12px !important;
+        }
+        #settings-btn:hover {
+            background: rgba(255, 255, 255, 0.1) !important;
+        }
+
+        /* Settings Dropdown */
+        #settings-panel {
+            top: 78px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 16px 20px;
+            display: none;
+            width: 280px;
+            max-width: calc(100vw - 32px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            z-index: 20;
+            box-sizing: border-box;
+        }
+        .setting-group {
+            margin-bottom: 12px;
+        }
+        .setting-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #ccc;
+            margin-bottom: 6px;
+        }
+        .setting-group input[type=range] {
+            width: 100%;
+            accent-color: #3498db;
+            cursor: pointer;
+        }
+
+        /* Legend */
+        #legend {
+            bottom: 20px;
+            left: 20px;
+            padding: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #ccc;
+        }
+        .color-box {
+            width: 20px;
+            height: 4px;
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+
+        /* Status / Error Pill */
+        #status-message {
+            position: absolute;
+            top: 82px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(52, 152, 219, 0.2);
+            color: #3498db;
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: 1px solid rgba(52, 152, 219, 0.4);
+            font-size: 14px;
+            display: none;
+            z-index: 15;
+            max-width: 85vw;
+            text-align: center;
+        }
+
+        /* Right Side Details Drawer */
+        #details-panel {
+            position: fixed;
+            top: 0;
+            right: -420px;
+            width: 400px;
+            max-width: 90vw;
+            height: 100vh;
+            background: rgba(22, 22, 26, 0.96);
+            backdrop-filter: blur(15px);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 100;
+            transition: right 0.3s ease-in-out;
+            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
+            padding: 25px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            color: #e0e0e0;
+        }
+        #details-panel.open {
+            right: 0;
+        }
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        /* Details Badges */
+        .panel-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .panel-badge.ownership { background: rgba(52, 152, 219, 0.2); color: #3498db; border: 1px solid #3498db; }
+        .panel-badge.partnership { background: rgba(46, 204, 113, 0.2); color: #2ecc71; border: 1px solid #2ecc71; }
+        .panel-badge.competitor { background: rgba(231, 76, 60, 0.2); color: #e74c3c; border: 1px solid #e74c3c; }
+        .panel-badge.company { background: rgba(155, 89, 182, 0.2); color: #9b59b6; border: 1px solid #9b59b6; }
+
+        .wiki-content p {
+            line-height: 1.6;
+            font-size: 14px;
+            color: #ccc;
+            margin-bottom: 15px;
+        }
+        .wiki-content a {
+            color: #3498db;
+            text-decoration: underline;
+        }
+        .wiki-content a:hover {
+            color: #5dade2;
+        }
+
+        .source-link {
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 13px;
+            color: #888;
+        }
+        .source-link a {
+            color: #3498db;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .source-link a:hover {
+            text-decoration: underline;
+        }
+
+        /* Initial Welcome Overlay */
         #welcome-overlay {
-            position: absolute; top: 50%; left: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
             transform: translate(-50%, -50%);
-            z-index: 5; text-align: center;
-            max-width: 460px; width: 90%;
+            z-index: 5;
+            text-align: center;
+            max-width: 460px;
+            width: 90%;
             pointer-events: auto;
         }
         .welcome-logo {
-            display: inline-flex; align-items: center; gap: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
             margin-bottom: 10px;
         }
         .welcome-logo h1 {
-            margin: 0; font-size: 36px; font-weight: 800; letter-spacing: -0.8px;
+            margin: 0;
+            font-size: 36px;
+            font-weight: 800;
+            letter-spacing: -0.8px;
         }
         #welcome-overlay p {
-            margin: 0 0 22px 0; color: #999; font-size: 15px; line-height: 1.5;
+            margin: 0 0 22px 0;
+            color: #999;
+            font-size: 15px;
+            line-height: 1.5;
         }
         .example-chips {
-            display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
         }
         .example-chip {
-            background: rgba(255,255,255,0.06);
-            border: 1px solid rgba(255,255,255,0.14);
-            color: #ddd; padding: 7px 14px; border-radius: 20px;
-            font-size: 13px; cursor: pointer; transition: 0.2s;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #ddd;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
         }
         .example-chip:hover {
             background: rgba(52, 152, 219, 0.2);
-            border-color: #3498db; color: #fff;
+            border-color: #3498db;
+            color: #fff;
         }
 
-        /* Keep search bar & badge tidy on smaller screens */
+        /* Mobile & Tablet Adjustments */
         @media (max-width: 780px) {
             #brand-badge { display: none; }
-            #topic-input { width: 170px; }
+            #topic-input { width: 165px; }
+            #legend {
+                bottom: 12px;
+                left: 12px;
+                padding: 10px 12px;
+            }
+            .legend-item { font-size: 12px; }
         }
     </style>
 </head>
 <body>
-    <a id="brand-badge" class="ui-layer" href="/" title="CorpTangle — Home">
+    <!-- Top-Left Brand Badge -->
+    <a id="brand-badge" class="ui-layer" href="./" title="CorpTangle — Home">
         <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
             <path d="M8 10 L24 10 L16 24 Z" stroke="rgba(255,255,255,0.35)" stroke-width="2.2" stroke-linejoin="round"/>
             <circle cx="8" cy="10" r="4.2" fill="#3498db"/>
@@ -175,12 +353,14 @@
         <span class="brand-name">Corp<span class="brand-accent">Tangle</span></span>
     </a>
 
+    <!-- Search Bar -->
     <div id="search-box" class="ui-layer">
-        <input type="text" id="topic-input" placeholder="E.g. Streaming wars or Elon Musk..." onkeypress="handleKeyPress(event)">
+        <input type="text" id="topic-input" placeholder="E.g. Disney or AI Race..." onkeypress="handleKeyPress(event)">
         <button onclick="fetchAndDrawNetwork()">Discover</button>
-        <button id="settings-btn" onclick="toggleSettings()" style="background: none; border: 1px solid rgba(255,255,255,0.2); color: white; padding: 8px 12px;" title="Settings">⚙️</button>
+        <button id="settings-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
     </div>
 
+    <!-- Settings Panel -->
     <div id="settings-panel" class="ui-layer">
         <div class="setting-group">
             <label><span>Number of companies</span> <strong id="companies-val" style="color:#fff;">20</strong></label>
@@ -193,13 +373,16 @@
         </div>
     </div>
 
+    <!-- Status / Error Message -->
     <div id="status-message">Building network... This takes a few seconds (AI analysis).</div>
 
+    <!-- Right Slide-Over Details Panel -->
     <div id="details-panel">
-        <button class="close-btn" onclick="closePanel()">✕</button>
+        <button class="close-btn" onclick="closePanel()" aria-label="Close panel">✕</button>
         <div id="panel-content"></div>
     </div>
 
+    <!-- Relationship Legend -->
     <div id="legend" class="ui-layer">
         <div style="margin-bottom: 10px; font-weight: bold; color: #ccc;">Relationships</div>
         <div class="legend-item">
@@ -217,6 +400,7 @@
         </div>
     </div>
 
+    <!-- Welcome Empty State -->
     <div id="welcome-overlay">
         <div class="welcome-logo">
             <svg width="42" height="42" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -236,12 +420,17 @@
         </div>
     </div>
 
+    <!-- Vis.js Network Canvas Container -->
     <div id="network-container"></div>
 
     <script type="text/javascript">
-        let network = null;
-        let globalData = null; 
+        // Configured Vercel backend URL (works both on Vercel directly and from external frontends like GitHub Pages)
+        const VERCEL_BACKEND_URL = "https://corptangle.vercel.app";
 
+        let network = null;
+        let globalData = null;
+
+        // Domain overrides to ensure crisp official brand logos
         const DOMAIN_OVERRIDES = {
             'warner bros': 'warnerbros.com',
             'warner bros. discovery': 'wbd.com',
@@ -257,6 +446,9 @@
             'amazon': 'amazon.com'
         };
 
+        /**
+         * Resolves a clean domain string for fetching high-res company favicons.
+         */
         function resolveDomain(label, domain) {
             const cleanLabel = label ? label.toLowerCase().trim() : '';
             for (const [key, overrideDomain] of Object.entries(DOMAIN_OVERRIDES)) {
@@ -279,7 +471,7 @@
         }
 
         function handleKeyPress(e) {
-            if (e.keyCode === 13) {
+            if (e.key === 'Enter' || e.keyCode === 13) {
                 fetchAndDrawNetwork();
             }
         }
@@ -293,11 +485,14 @@
             document.getElementById('details-panel').classList.remove('open');
         }
 
+        /**
+         * Displays status or error notifications cleanly without alert().
+         */
         function setStatus(msg, isError = false) {
             const statusDiv = document.getElementById('status-message');
             statusDiv.style.display = msg ? 'block' : 'none';
-            statusDiv.innerText = msg;
-            
+            statusDiv.innerText = msg || '';
+
             if (isError) {
                 statusDiv.style.background = 'rgba(231, 76, 60, 0.2)';
                 statusDiv.style.color = '#e74c3c';
@@ -309,6 +504,9 @@
             }
         }
 
+        /**
+         * Fetches corporate network JSON from the backend API and renders the Vis.js graph.
+         */
         async function fetchAndDrawNetwork() {
             const topic = document.getElementById('topic-input').value.trim();
             if (!topic) return;
@@ -322,21 +520,28 @@
             closePanel();
             document.getElementById('settings-panel').style.display = 'none';
             setStatus(`Searching for information about '${topic}' and building AI network...`);
-            
+
             if (network) {
                 network.destroy();
                 network = null;
             }
 
             const queryParams = `?companies=${companiesLimit}&compute=${computeLevel}`;
-            
-            // Because we use Vercel, the frontend and backend share the same domain. 
-            // A relative path (/api/network/...) works perfectly both locally and in production!
-            const endpoints = [
-                `/api/network/${encodeURIComponent(topic)}${queryParams}`, 
-                `http://127.0.0.1:8000/api/network/${encodeURIComponent(topic)}${queryParams}`,
-                `http://localhost:8000/api/network/${encodeURIComponent(topic)}${queryParams}`
-            ];
+            const encodedTopic = encodeURIComponent(topic);
+            const cleanBackendUrl = VERCEL_BACKEND_URL.replace(/\/+$/, '');
+            const isLocalEnv = ['localhost', '127.0.0.1', ''].includes(window.location.hostname) || window.location.protocol === 'file:';
+            const isHostedOnVercel = window.location.hostname.endsWith('.vercel.app');
+
+            // Only try localhost when testing locally so browsers never prompt for local network access on live sites
+            const endpoints = isLocalEnv
+                ? [
+                    `/api/network/${encodedTopic}${queryParams}`,
+                    `http://127.0.0.1:8000/api/network/${encodedTopic}${queryParams}`,
+                    `http://localhost:8000/api/network/${encodedTopic}${queryParams}`
+                ]
+                : isHostedOnVercel
+                    ? [`/api/network/${encodedTopic}${queryParams}`]
+                    : [`${cleanBackendUrl}/api/network/${encodedTopic}${queryParams}`];
 
             let response = null;
             let lastFetchError = null;
@@ -344,7 +549,7 @@
             for (const url of endpoints) {
                 try {
                     response = await fetch(url);
-                    if (response.ok || response.status === 429) break; // Break if OK or if Rate Limited (429)
+                    break;
                 } catch (err) {
                     lastFetchError = err;
                 }
@@ -352,16 +557,30 @@
 
             try {
                 if (!response) {
-                    throw new Error("Could not reach the server. Make sure your local backend is running, or deploy to Vercel.");
-                }
-                
-                if (!response.ok) {
-                    const errData = await response.json();
-                    throw new Error(errData.detail || "Error fetching data");
+                    throw new Error("Could not reach the backend server. Please verify your Vercel deployment is live.");
                 }
 
-                globalData = await response.json();
-                
+                const rawText = await response.text();
+                let parsedData = null;
+                try {
+                    parsedData = JSON.parse(rawText);
+                } catch (_) {
+                    // Server returned plain text or HTML (e.g., Vercel 500/504 error page)
+                }
+
+                if (!response.ok) {
+                    const errorDetail = (parsedData && parsedData.detail)
+                        ? parsedData.detail
+                        : `Backend error (HTTP ${response.status}). Check your Vercel Function Logs and GEMINI_API_KEY.`;
+                    throw new Error(errorDetail);
+                }
+
+                if (!parsedData) {
+                    throw new Error("Received an unexpected non-JSON response from the server.");
+                }
+
+                globalData = parsedData;
+
                 if (!globalData.companies || globalData.companies.length === 0) {
                     setStatus("No companies found for this topic.", true);
                     return;
@@ -369,13 +588,16 @@
 
                 setStatus(false);
                 drawNetwork(globalData);
-                
+
             } catch (error) {
                 console.error(lastFetchError || error);
                 setStatus(`Error: ${error.message}`, true);
             }
         }
 
+        /**
+         * Builds the interactive Vis.js corporate graph with force-directed spacing.
+         */
         function drawNetwork(apiData) {
             const container = document.getElementById('network-container');
 
@@ -410,7 +632,7 @@
                         from: { enabled: true, scaleFactor: 1.2 }
                     };
                 }
-                
+
                 return {
                     id: `edge-${index}`,
                     from: relation.from_id,
@@ -423,18 +645,21 @@
                 };
             });
 
-            const data = { nodes: new vis.DataSet(nodesArray), edges: new vis.DataSet(edgesArray) };
+            const data = {
+                nodes: new vis.DataSet(nodesArray),
+                edges: new vis.DataSet(edgesArray)
+            };
 
             const options = {
                 physics: {
                     enabled: true,
                     solver: 'forceAtlas2Based',
-                    forceAtlas2Based: { 
-                        gravitationalConstant: -150, 
-                        centralGravity: 0.01, 
-                        springLength: 350,           
-                        springConstant: 0.03, 
-                        avoidOverlap: 1              
+                    forceAtlas2Based: {
+                        gravitationalConstant: -150,
+                        centralGravity: 0.01,
+                        springLength: 350,
+                        springConstant: 0.03,
+                        avoidOverlap: 1
                     },
                     stabilization: { iterations: 400 }
                 },
@@ -443,10 +668,12 @@
 
             network = new vis.Network(container, data, options);
 
+            // Freeze physics once layout settles so users can drag nodes smoothly
             network.once('stabilizationIterationsDone', function() {
                 network.setOptions({ physics: { enabled: false } });
             });
 
+            // Handle clicks on company nodes or relationship arrows
             network.on('click', function(params) {
                 if (params.nodes.length > 0) {
                     const nodeId = params.nodes[0];
@@ -464,21 +691,27 @@
             });
         }
 
+        /**
+         * Opens the right-hand drawer with AI-generated relationship details.
+         */
         function showRelationDetails(relation, fromComp, toComp) {
             const panel = document.getElementById('details-panel');
             const content = document.getElementById('panel-content');
-            
+
             const fromName = fromComp ? fromComp.label : 'Unknown';
             const toName = toComp ? toComp.label : 'Unknown';
-            
+
             let badgeClass = 'partnership';
             let borderColor = '#2ecc71';
             let relationSymbol = '➔';
-            
+
             if (relation.relation_type === 'ownership') {
-                badgeClass = 'ownership'; borderColor = '#3498db';
+                badgeClass = 'ownership';
+                borderColor = '#3498db';
             } else if (relation.relation_type === 'competitor') {
-                badgeClass = 'competitor'; borderColor = '#e74c3c'; relationSymbol = '⇄';
+                badgeClass = 'competitor';
+                borderColor = '#e74c3c';
+                relationSymbol = '⇄';
             }
 
             content.innerHTML = `
@@ -493,6 +726,9 @@
             panel.classList.add('open');
         }
 
+        /**
+         * Fetches a Wikipedia summary for a clicked company with fallback search.
+         */
         async function fetchWikipediaSummary(companyLabel) {
             try {
                 const getSummary = async (lang, title) => {
@@ -535,10 +771,13 @@
             return { found: false };
         }
 
+        /**
+         * Opens the right-hand drawer for a company and loads Wikipedia context.
+         */
         async function showCompanyDetails(company) {
             const panel = document.getElementById('details-panel');
             const content = document.getElementById('panel-content');
-            
+
             content.innerHTML = `
                 <div class="panel-badge company">Company</div>
                 <h2 style="margin: 0 0 10px 0; font-size: 22px;">${company.label}</h2>
@@ -548,17 +787,17 @@
             panel.classList.add('open');
 
             const wikiData = await fetchWikipediaSummary(company.label);
-            
+
             const displayHtml = wikiData.found ? wikiData.html : `<p>${company.description || 'No description available.'}</p>`;
-            const sourceHtml = wikiData.found ? 
-                `<div class="source-link">Source: <a href="${wikiData.url}" target="_blank" rel="noopener noreferrer">${company.label} (Wikipedia)</a></div>` : 
-                `<div class="source-link">Source: AI Generated</div>`;
+            const sourceHtml = wikiData.found
+                ? `<div class="source-link">Source: <a href="${wikiData.url}" target="_blank" rel="noopener noreferrer">${company.label} (Wikipedia)</a></div>`
+                : `<div class="source-link">Source: AI Generated</div>`;
 
             content.innerHTML = `
                 <div class="panel-badge company">Company</div>
                 <h2 style="margin: 0 0 10px 0; font-size: 22px;">${company.label}</h2>
                 <p style="color: #888; font-size: 13px; margin-bottom: 20px;">Market power (size): <strong>${company.size}/100</strong></p>
-                
+
                 <div class="wiki-content">
                     ${displayHtml}
                 </div>

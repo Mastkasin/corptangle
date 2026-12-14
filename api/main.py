@@ -23,7 +23,7 @@ current_day = datetime.date.today()
 def check_rate_limit(request: Request):
     global current_day, daily_usage
     today = datetime.date.today()
-    
+
     if today != current_day:
         current_day = today
         daily_usage.clear()
@@ -77,11 +77,11 @@ def scrape_google_news(topic: str, max_articles: int = 6) -> str:
     encoded_topic = urllib.parse.quote(topic)
     url = f"https://news.google.com/rss/search?q={encoded_topic}&hl=en-US&gl=US&ceid=US:en"
     try:
-        response = requests.get(url, headers=HEADERS, timeout=6)
+        response = requests.get(url, headers=HEADERS, timeout=4)
         feed = feedparser.parse(response.content)
         if not feed.entries:
             return ""
-        
+
         text_context = "--- RECENT NEWS ---\n"
         for entry in feed.entries[:max_articles]:
             text_context += f"Title: {entry.title}\n"
@@ -97,17 +97,17 @@ def scrape_google_news(topic: str, max_articles: int = 6) -> str:
 def scrape_wikipedia_context(topic: str) -> str:
     search_url = f"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(topic)}&utf8=&format=json"
     try:
-        response = requests.get(search_url, headers=HEADERS, timeout=5)
+        response = requests.get(search_url, headers=HEADERS, timeout=4)
         if response.status_code != 200:
             return ""
-            
+
         data = response.json()
         if data.get('query', {}).get('search'):
             top_title = data['query']['search'][0]['title']
-            
+
             page_url = f"https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro&explaintext&titles={urllib.parse.quote(top_title)}&format=json"
-            page_resp = requests.get(page_url, headers=HEADERS, timeout=5)
-            
+            page_resp = requests.get(page_url, headers=HEADERS, timeout=4)
+
             if page_resp.status_code == 200:
                 page_data = page_resp.json()
                 pages = page_data.get('query', {}).get('pages', {})
@@ -122,9 +122,9 @@ def extract_network_data(news_text: str, topic: str, companies: int = 20, comput
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         raise ValueError("GEMINI_API_KEY is not set in Environment Variables!")
-        
+
     client = genai.Client(api_key=api_key)
-    
+
     if compute == 1:
         models_to_try = ['gemini-2.5-flash', 'gemini-3-flash-preview']
         depth_instruction = "Keep it strictly to the absolute biggest and most famous key players."
@@ -134,23 +134,23 @@ def extract_network_data(news_text: str, topic: str, companies: int = 20, comput
     else:
         models_to_try = ['gemini-3-flash-preview', 'gemini-2.5-flash']
         depth_instruction = "Provide a well-balanced and detailed network."
-    
+
     prompt = f"""
     You are a financial analyst. Analyze the following topic: '{topic}'.
-    Below is up-to-date context from Wikipedia/News. 
+    Below is up-to-date context from Wikipedia/News.
     Use your vast knowledge base to build a corporate network map around this topic.
-    
+
     Rules:
     1. Identify ABOUT {companies} relevant companies. {depth_instruction}
     2. Estimate their relative market power/size (10-100), their official web domain, and provide a short description.
-    3. CRITICAL: EVERY company in the 'companies' list MUST appear at least once in the 'relations' list. NO floating companies.
-    4. Identify relationships (ownership, partnership, competitor) with detailed explanations.
-    
+    3. CRUCIAL: EVERY company in the 'companies' list MUST appear at least once in the 'relations' list. NO isolated/floating companies.
+    4. Identify relationships ('ownership', 'partnership', 'competitor') with a clear title, strength (1-10), and a 2-3 sentence explanation.
+
     Available Context:
     {news_text if news_text.strip() else "USE YOUR OWN EXTENSIVE KNOWLEDGE."}
     """
 
-    max_retries = 3
+    max_retries = 2
     last_exception = None
 
     for model_name in models_to_try:
@@ -168,7 +168,7 @@ def extract_network_data(news_text: str, topic: str, companies: int = 20, comput
                 return NetworkData.model_validate_json(response.text)
             except Exception as e:
                 last_exception = e
-                time.sleep(2 ** attempt)
+                time.sleep(1)
 
     raise last_exception
 
@@ -176,18 +176,26 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], 
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+@app.get("/api/health")
+def health_check():
+    """Quick diagnostic endpoint to verify the backend and API key on Vercel."""
+    return {
+        "status": "ok",
+        "gemini_key_configured": bool(os.environ.get("GEMINI_API_KEY"))
+    }
+
 @app.get("/api/network/{topic}", response_model=NetworkData, dependencies=[Depends(check_rate_limit)])
-async def get_network(topic: str, companies: int = 20, compute: int = 2):
+def get_network(topic: str, companies: int = 20, compute: int = 2):
     wiki_context = scrape_wikipedia_context(topic)
     news_context = scrape_google_news(topic)
     combined_context = wiki_context + news_context
-    
+
     try:
         return extract_network_data(combined_context, topic, companies, compute)
     except ValueError as ve:

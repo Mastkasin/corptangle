@@ -3,11 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CorpTangle — Interactive corporate ownership, partnership, and competitor network visualizer.">
     <title>CorpTangle — Interactive Corporate Network</title>
-    <!-- Custom Inline SVG Favicon matching the Ownership / Partnership / Rival legend -->
+    <!-- Custom Inline SVG Favicon (Zero external network requests) -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316161a'/%3E%3Cpath d='M8 10 L24 10 L16 24 Z' fill='none' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='2.2'/%3E%3Ccircle cx='8' cy='10' r='4.2' fill='%233498db'/%3E%3Ccircle cx='24' cy='10' r='4.2' fill='%232ecc71'/%3E%3Ccircle cx='16' cy='24' r='4.2' fill='%23e74c3c'/%3E%3C/svg%3E">
-    <!-- Vis.js Network Library -->
-    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <!-- Self-Hosted Vis.js Network Library (Eliminates unpkg.com third-party CDN request) -->
+    <script type="text/javascript" src="/vendor/vis-network.min.js"></script>
 
     <style>
         /* Base Layout & Dark Theme */
@@ -170,6 +171,29 @@
             border-radius: 2px;
         }
 
+        /* Bottom-Right Privacy & Legal Footer Pill */
+        #privacy-footer {
+            bottom: 20px;
+            right: 20px;
+            padding: 9px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: #999;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+        #privacy-footer a {
+            color: #ccc;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+        #privacy-footer a:hover {
+            color: #3498db;
+            text-decoration: underline;
+        }
+
         /* Status / Error Pill */
         #status-message {
             position: absolute;
@@ -252,13 +276,6 @@
             color: #ccc;
             margin-bottom: 15px;
         }
-        .wiki-content a {
-            color: #3498db;
-            text-decoration: underline;
-        }
-        .wiki-content a:hover {
-            color: #5dade2;
-        }
 
         .source-link {
             margin-top: 25px;
@@ -284,7 +301,7 @@
             transform: translate(-50%, -50%);
             z-index: 5;
             text-align: center;
-            max-width: 460px;
+            max-width: 480px;
             width: 90%;
             pointer-events: auto;
         }
@@ -301,7 +318,7 @@
             letter-spacing: -0.8px;
         }
         #welcome-overlay p {
-            margin: 0 0 22px 0;
+            margin: 0 0 20px 0;
             color: #999;
             font-size: 15px;
             line-height: 1.5;
@@ -311,6 +328,7 @@
             flex-wrap: wrap;
             justify-content: center;
             gap: 8px;
+            margin-bottom: 18px;
         }
         .example-chip {
             background: rgba(255, 255, 255, 0.06);
@@ -327,15 +345,26 @@
             border-color: #3498db;
             color: #fff;
         }
+        .privacy-hint {
+            font-size: 11px !important;
+            color: #777 !important;
+            margin: 0 !important;
+        }
 
         /* Mobile & Tablet Adjustments */
         @media (max-width: 780px) {
             #brand-badge { display: none; }
             #topic-input { width: 165px; }
             #legend {
-                bottom: 12px;
+                bottom: 56px;
                 left: 12px;
                 padding: 10px 12px;
+            }
+            #privacy-footer {
+                bottom: 12px;
+                left: 12px;
+                right: auto;
+                padding: 7px 12px;
             }
             .legend-item { font-size: 12px; }
         }
@@ -355,9 +384,9 @@
 
     <!-- Search Bar -->
     <div id="search-box" class="ui-layer">
-        <input type="text" id="topic-input" placeholder="E.g. Disney or AI Race..." onkeypress="handleKeyPress(event)">
+        <input type="text" id="topic-input" maxlength="120" placeholder="E.g. Disney or AI Race..." onkeypress="handleKeyPress(event)" aria-label="Company or industry topic">
         <button onclick="fetchAndDrawNetwork()">Discover</button>
-        <button id="settings-btn" onclick="toggleSettings()" title="Settings">⚙️</button>
+        <button id="settings-btn" onclick="toggleSettings()" title="Settings" aria-label="Settings">⚙️</button>
     </div>
 
     <!-- Settings Panel -->
@@ -374,10 +403,10 @@
     </div>
 
     <!-- Status / Error Message -->
-    <div id="status-message">Building network... This takes a few seconds (AI analysis).</div>
+    <div id="status-message" role="status">Building network... This takes a few seconds (AI analysis).</div>
 
     <!-- Right Slide-Over Details Panel -->
-    <div id="details-panel">
+    <div id="details-panel" aria-live="polite">
         <button class="close-btn" onclick="closePanel()" aria-label="Close panel">✕</button>
         <div id="panel-content"></div>
     </div>
@@ -400,6 +429,13 @@
         </div>
     </div>
 
+    <!-- Privacy & Transparency Footer (No cookies used) -->
+    <div id="privacy-footer" class="ui-layer">
+        <span>No cookies</span>
+        <span>•</span>
+        <a href="/privacy.html">Privacy Policy</a>
+    </div>
+
     <!-- Welcome Empty State -->
     <div id="welcome-overlay">
         <div class="welcome-logo">
@@ -418,15 +454,13 @@
             <button class="example-chip" onclick="quickSearch('Semiconductors')">Semiconductors</button>
             <button class="example-chip" onclick="quickSearch('Streaming Wars')">Streaming Wars</button>
         </div>
+        <p class="privacy-hint">Enter company, institution, or industry names only — do not enter personal data. AI outputs may contain inaccuracies.</p>
     </div>
 
     <!-- Vis.js Network Canvas Container -->
     <div id="network-container"></div>
 
     <script type="text/javascript">
-        // Configured Vercel backend URL (works both on Vercel directly and from external frontends like GitHub Pages)
-        const VERCEL_BACKEND_URL = "https://corptangle.vercel.app";
-
         let network = null;
         let globalData = null;
 
@@ -447,7 +481,19 @@
         };
 
         /**
-         * Resolves a clean domain string for fetching high-res company favicons.
+         * Escapes HTML special characters to prevent XSS when building panel templates.
+         */
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        /**
+         * Resolves a clean domain string for server-side logo proxying.
          */
         function resolveDomain(label, domain) {
             const cleanLabel = label ? label.toLowerCase().trim() : '';
@@ -456,8 +502,17 @@
                     return overrideDomain;
                 }
             }
-            if (!domain) return 'google.com';
+            if (!domain) return 'example.com';
             return domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '').trim();
+        }
+
+        /**
+         * Creates an inline SVG monogram data URI locally (zero external requests).
+         */
+        function buildLocalFallbackIcon(label) {
+            const safeLetter = (label || '?').replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><rect width="128" height="128" rx="64" fill="#1e293b"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="48" font-weight="700">${safeLetter}</text></svg>`;
+            return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
         }
 
         function toggleSettings() {
@@ -485,9 +540,6 @@
             document.getElementById('details-panel').classList.remove('open');
         }
 
-        /**
-         * Displays status or error notifications cleanly without alert().
-         */
         function setStatus(msg, isError = false) {
             const statusDiv = document.getElementById('status-message');
             statusDiv.style.display = msg ? 'block' : 'none';
@@ -504,107 +556,78 @@
             }
         }
 
-        /**
-         * Fetches corporate network JSON from the backend API and renders the Vis.js graph.
-         */
         async function fetchAndDrawNetwork() {
             const topic = document.getElementById('topic-input').value.trim();
             if (!topic) return;
 
-            const welcome = document.getElementById('welcome-overlay');
-            if (welcome) welcome.style.display = 'none';
+            if (typeof vis === 'undefined') {
+                setStatus("Graph library (/vendor/vis-network.min.js) could not be loaded.", true);
+                return;
+            }
 
-            const companiesLimit = document.getElementById('companies-slider').value;
-            const computeLevel = document.getElementById('compute-slider').value;
+            const companiesLimit = parseInt(document.getElementById('companies-slider').value, 10) || 20;
+            const computeLevel = parseInt(document.getElementById('compute-slider').value, 10) || 2;
 
             closePanel();
             document.getElementById('settings-panel').style.display = 'none';
-            setStatus(`Searching for information about '${topic}' and building AI network...`);
+            document.getElementById('welcome-overlay').style.display = 'none';
+            setStatus(`Researching '${topic}' and building AI network...`);
 
             if (network) {
                 network.destroy();
                 network = null;
             }
 
-            const queryParams = `?companies=${companiesLimit}&compute=${computeLevel}`;
-            const encodedTopic = encodeURIComponent(topic);
-            const cleanBackendUrl = VERCEL_BACKEND_URL.replace(/\/+$/, '');
-            const isLocalEnv = ['localhost', '127.0.0.1', ''].includes(window.location.hostname) || window.location.protocol === 'file:';
-            const isHostedOnVercel = window.location.hostname.endsWith('.vercel.app');
-
-            // Only try localhost when testing locally so browsers never prompt for local network access on live sites
-            const endpoints = isLocalEnv
-                ? [
-                    `/api/network/${encodedTopic}${queryParams}`,
-                    `http://127.0.0.1:8000/api/network/${encodedTopic}${queryParams}`,
-                    `http://localhost:8000/api/network/${encodedTopic}${queryParams}`
-                ]
-                : isHostedOnVercel
-                    ? [`/api/network/${encodedTopic}${queryParams}`]
-                    : [`${cleanBackendUrl}/api/network/${encodedTopic}${queryParams}`];
-
-            let response = null;
-            let lastFetchError = null;
-
-            for (const url of endpoints) {
-                try {
-                    response = await fetch(url);
-                    break;
-                } catch (err) {
-                    lastFetchError = err;
-                }
-            }
-
             try {
-                if (!response) {
-                    throw new Error("Could not reach the backend server. Please verify your Vercel deployment is live.");
-                }
-
-                const rawText = await response.text();
-                let parsedData = null;
-                try {
-                    parsedData = JSON.parse(rawText);
-                } catch (_) {
-                    // Server returned plain text or HTML (e.g., Vercel 500/504 error page)
-                }
+                const response = await fetch('/api/network', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        topic: topic,
+                        companies: companiesLimit,
+                        compute: computeLevel
+                    })
+                });
 
                 if (!response.ok) {
-                    const errorDetail = (parsedData && parsedData.detail)
-                        ? parsedData.detail
-                        : `Backend error (HTTP ${response.status}). Check your Vercel Function Logs and GEMINI_API_KEY.`;
-                    throw new Error(errorDetail);
+                    let detail = `Server error (${response.status})`;
+                    try {
+                        const errData = await response.json();
+                        if (errData && errData.detail) {
+                            detail = typeof errData.detail === 'string'
+                                ? errData.detail
+                                : JSON.stringify(errData.detail);
+                        }
+                    } catch (_) {}
+                    throw new Error(detail);
                 }
 
-                if (!parsedData) {
-                    throw new Error("Received an unexpected non-JSON response from the server.");
-                }
-
-                globalData = parsedData;
+                globalData = await response.json();
 
                 if (!globalData.companies || globalData.companies.length === 0) {
+                    document.getElementById('welcome-overlay').style.display = 'block';
                     setStatus("No companies found for this topic.", true);
                     return;
                 }
 
                 setStatus(false);
                 drawNetwork(globalData);
-
             } catch (error) {
-                console.error(lastFetchError || error);
+                console.error(error);
+                document.getElementById('welcome-overlay').style.display = 'block';
                 setStatus(`Error: ${error.message}`, true);
             }
         }
 
-        /**
-         * Builds the interactive Vis.js corporate graph with force-directed spacing.
-         */
         function drawNetwork(apiData) {
             const container = document.getElementById('network-container');
 
             const nodesArray = apiData.companies.map(company => {
                 const domain = resolveDomain(company.label, company.domain);
-                const primaryLogo = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=256`;
-                const fallbackLogo = `https://icon.horse/icon/${encodeURIComponent(domain)}`;
+
+                // First-party server-side logo proxy (zero third-party browser requests)
+                const primaryLogo = `/api/logo?domain=${encodeURIComponent(domain)}`;
+                const fallbackLogo = buildLocalFallbackIcon(company.label);
 
                 return {
                     id: company.id,
@@ -612,14 +635,20 @@
                     shape: 'circularImage',
                     image: primaryLogo,
                     brokenImage: fallbackLogo,
-                    size: company.size || 38,
-                    font: { color: '#ffffff', face: 'Segoe UI', size: 14, strokeWidth: 3, strokeColor: '#121212' },
+                    size: Math.max(22, Math.min(60, Math.round((company.size || 40) * 0.55))),
+                    font: {
+                        color: '#ffffff',
+                        face: 'Segoe UI',
+                        size: 14,
+                        strokeWidth: 3,
+                        strokeColor: '#121212'
+                    },
                     borderWidth: 3,
                     color: { border: '#555', background: '#ffffff' }
                 };
             });
 
-            const edgesArray = apiData.relations.map((relation, index) => {
+            const edgesArray = (apiData.relations || []).map((relation, index) => {
                 let edgeColor = '#2ecc71'; // Partnership (green)
                 let arrowsConfig = { to: { enabled: true, scaleFactor: 1.2 } };
 
@@ -637,7 +666,7 @@
                     id: `edge-${index}`,
                     from: relation.from_id,
                     to: relation.to_id,
-                    width: Math.max(2, relation.strength || 3),
+                    width: Math.max(2, Math.min(10, relation.strength || 3)),
                     color: { color: edgeColor, highlight: '#ffffff', hover: '#ffffff' },
                     arrows: arrowsConfig,
                     smooth: { enabled: true, type: 'continuous' },
@@ -657,7 +686,7 @@
                     forceAtlas2Based: {
                         gravitationalConstant: -150,
                         centralGravity: 0.01,
-                        springLength: 350,
+                        springLength: 340,
                         springConstant: 0.03,
                         avoidOverlap: 1
                     },
@@ -668,13 +697,11 @@
 
             network = new vis.Network(container, data, options);
 
-            // Freeze physics once layout settles so users can drag nodes smoothly
-            network.once('stabilizationIterationsDone', function() {
+            network.once('stabilizationIterationsDone', function () {
                 network.setOptions({ physics: { enabled: false } });
             });
 
-            // Handle clicks on company nodes or relationship arrows
-            network.on('click', function(params) {
+            network.on('click', function (params) {
                 if (params.nodes.length > 0) {
                     const nodeId = params.nodes[0];
                     const company = globalData.companies.find(c => c.id === nodeId);
@@ -691,15 +718,12 @@
             });
         }
 
-        /**
-         * Opens the right-hand drawer with AI-generated relationship details.
-         */
         function showRelationDetails(relation, fromComp, toComp) {
             const panel = document.getElementById('details-panel');
             const content = document.getElementById('panel-content');
 
-            const fromName = fromComp ? fromComp.label : 'Unknown';
-            const toName = toComp ? toComp.label : 'Unknown';
+            const fromName = escapeHtml(fromComp ? fromComp.label : 'Unknown');
+            const toName = escapeHtml(toComp ? toComp.label : 'Unknown');
 
             let badgeClass = 'partnership';
             let borderColor = '#2ecc71';
@@ -715,91 +739,64 @@
             }
 
             content.innerHTML = `
-                <div class="panel-badge ${badgeClass}">${relation.relation_type}</div>
+                <div class="panel-badge ${badgeClass}">${escapeHtml(relation.relation_type)}</div>
                 <h2 style="margin: 0 0 10px 0; font-size: 20px;">${fromName} ${relationSymbol} ${toName}</h2>
-                <p style="color: #888; font-size: 13px; margin-bottom: 20px;">Relationship intensity: <strong>${relation.strength}/10</strong></p>
+                <p style="color: #888; font-size: 13px; margin-bottom: 20px;">Relationship Intensity: <strong>${escapeHtml(relation.strength)}/10</strong></p>
                 <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border-left: 3px solid ${borderColor};">
-                    <h4 style="margin: 0 0 8px 0; color: #fff;">${relation.description}</h4>
-                    <p style="margin: 0; line-height: 1.6; font-size: 14px; color: #ccc;">${relation.details || 'No detailed description available.'}</p>
+                    <h4 style="margin: 0 0 8px 0; color: #fff;">${escapeHtml(relation.description)}</h4>
+                    <p style="margin: 0; line-height: 1.6; font-size: 14px; color: #ccc;">${escapeHtml(relation.details || 'No detailed explanation available.')}</p>
                 </div>
+                <div class="source-link">Source: AI-synthesized analysis (verify against official filings)</div>
             `;
             panel.classList.add('open');
         }
 
-        /**
-         * Fetches a Wikipedia summary for a clicked company with fallback search.
-         */
         async function fetchWikipediaSummary(companyLabel) {
             try {
-                const getSummary = async (lang, title) => {
-                    const r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
-                    return r.ok ? await r.json() : null;
-                };
-
-                const searchWiki = async (lang, query) => {
-                    const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&utf8=&format=json&origin=*`);
-                    if (r.ok) {
-                        const d = await r.json();
-                        if (d.query && d.query.search && d.query.search.length > 0) {
-                            return d.query.search[0].title;
-                        }
+                // First-party server-side Wikipedia proxy (shields visitor IP from Wikimedia)
+                const r = await fetch(`/api/wiki?title=${encodeURIComponent(companyLabel)}`);
+                if (r.ok) {
+                    const data = await r.json();
+                    if (data && data.found && data.extract) {
+                        return data;
                     }
-                    return null;
-                };
-
-                let data = await getSummary('en', companyLabel);
-
-                if (!data || data.type === 'disambiguation') {
-                    const betterTitleEn = await searchWiki('en', companyLabel + ' company');
-                    if (betterTitleEn) data = await getSummary('en', betterTitleEn);
-                }
-
-                if (data && data.type !== 'disambiguation' && (data.extract_html || data.extract)) {
-                    let htmlContent = data.extract_html || `<p>${data.extract}</p>`;
-                    const wikiDomain = 'https://en.wikipedia.org';
-                    htmlContent = htmlContent.replace(/href="\/wiki\//g, `target="_blank" rel="noopener noreferrer" href="${wikiDomain}/wiki/`);
-
-                    return {
-                        found: true,
-                        html: htmlContent,
-                        url: data.content_urls?.desktop?.page || `${wikiDomain}/wiki/${encodeURIComponent(data.title || companyLabel)}`
-                    };
                 }
             } catch (e) {
-                console.warn("Wikipedia API fetch error:", e);
+                console.warn("Wikipedia proxy error:", e);
             }
             return { found: false };
         }
 
-        /**
-         * Opens the right-hand drawer for a company and loads Wikipedia context.
-         */
         async function showCompanyDetails(company) {
             const panel = document.getElementById('details-panel');
             const content = document.getElementById('panel-content');
+            const safeLabel = escapeHtml(company.label);
+            const safeSize = escapeHtml(company.size);
 
             content.innerHTML = `
                 <div class="panel-badge company">Company</div>
-                <h2 style="margin: 0 0 10px 0; font-size: 22px;">${company.label}</h2>
-                <p style="color: #888; font-size: 13px; margin-bottom: 20px;">Market power (size): <strong>${company.size}/100</strong></p>
-                <p style="color: #3498db; font-size: 14px;">Fetching information from Wikipedia...</p>
+                <h2 style="margin: 0 0 10px 0; font-size: 22px;">${safeLabel}</h2>
+                <p style="color: #888; font-size: 13px; margin-bottom: 20px;">Market Power (Size): <strong>${safeSize}/100</strong></p>
+                <p style="color: #3498db; font-size: 14px;">Fetching summary from Wikipedia...</p>
             `;
             panel.classList.add('open');
 
             const wikiData = await fetchWikipediaSummary(company.label);
+            const textBody = wikiData.found
+                ? wikiData.extract
+                : (company.description || 'No description available.');
 
-            const displayHtml = wikiData.found ? wikiData.html : `<p>${company.description || 'No description available.'}</p>`;
-            const sourceHtml = wikiData.found
-                ? `<div class="source-link">Source: <a href="${wikiData.url}" target="_blank" rel="noopener noreferrer">${company.label} (Wikipedia)</a></div>`
-                : `<div class="source-link">Source: AI Generated</div>`;
+            let sourceHtml = `<div class="source-link">Source: AI-Generated Summary</div>`;
+            if (wikiData.found && typeof wikiData.url === 'string' && wikiData.url.startsWith('https://')) {
+                sourceHtml = `<div class="source-link">Source: <a href="${escapeHtml(wikiData.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(wikiData.title || company.label)} (Wikipedia)</a></div>`;
+            }
 
             content.innerHTML = `
                 <div class="panel-badge company">Company</div>
-                <h2 style="margin: 0 0 10px 0; font-size: 22px;">${company.label}</h2>
-                <p style="color: #888; font-size: 13px; margin-bottom: 20px;">Market power (size): <strong>${company.size}/100</strong></p>
-
+                <h2 style="margin: 0 0 10px 0; font-size: 22px;">${safeLabel}</h2>
+                <p style="color: #888; font-size: 13px; margin-bottom: 20px;">Market Power (Size): <strong>${safeSize}/100</strong></p>
                 <div class="wiki-content">
-                    ${displayHtml}
+                    <p>${escapeHtml(textBody)}</p>
                 </div>
                 ${sourceHtml}
             `;

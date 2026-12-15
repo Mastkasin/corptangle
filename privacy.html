@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy — CorpTangle</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316161a'/%3E%3Cpath d='M8 10 L24 10 L16 24 Z' fill='none' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='2.2'/%3E%3Ccircle cx='8' cy='10' r='4.2' fill='%233498db'/%3E%3Ccircle cx='24' cy='10' r='4.2' fill='%232ecc71'/%3E%3Ccircle cx='16' cy='24' r='4.2' fill='%23e74c3c'/%3E%3C/svg%3E">
+    <style>
+        body {
+            margin: 0;
+            padding: 40px 20px;
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.65;
+        }
+        .container {
+            max-width: 780px;
+            margin: 0 auto;
+            background: rgba(22, 22, 26, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 36px 40px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #3498db;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        h1 {
+            margin: 0 0 6px 0;
+            font-size: 28px;
+            color: #fff;
+        }
+        .brand-accent {
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            color: #888;
+            font-size: 13px;
+            margin-bottom: 28px;
+        }
+        h2 {
+            color: #fff;
+            font-size: 18px;
+            margin-top: 28px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 6px;
+        }
+        p, li {
+            font-size: 14.5px;
+            color: #ccc;
+        }
+        ul {
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        .highlight-box {
+            background: rgba(46, 204, 113, 0.1);
+            border: 1px solid rgba(46, 204, 113, 0.3);
+            border-radius: 10px;
+            padding: 14px 18px;
+            margin: 18px 0;
+            color: #d5f5e3;
+            font-size: 14px;
+        }
+        a {
+            color: #3498db;
+        }
+        @media (max-width: 600px) {
+            .container {
+                padding: 24px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a class="back-link" href="./">← Back to CorpTangle</a>
+        <h1>Privacy Policy — Corp<span class="brand-accent">Tangle</span></h1>
+        <div class="subtitle">Last updated: December 2026 • Compliant with EU GDPR (Regulation (EU) 2016/679) &amp; Belgian Privacy Law</div>
+
+        <div class="highlight-box">
+            <strong>Privacy-First Summary:</strong> CorpTangle uses <strong>zero cookies</strong>, <strong>zero browser storage</strong> (<code>localStorage</code>/<code>sessionStorage</code>), and <strong>zero analytics or advertising trackers</strong>. All third-party logo and Wikipedia lookups are proxied through our server so your browser never connects directly to third-party tracking servers.
+        </div>
+
+        <h2>1. Data Controller</h2>
+        <p>
+            The data controller responsible for the processing of personal data on <strong>https://corptangle.vercel.app/</strong> is:<br>
+            <strong>Project Maintainer:</strong> Mastkasin (CorpTangle Open-Source Maintainer)<br>
+            <strong>Privacy Contact (Alias):</strong> <a href="mailto:corptangle.latrine895@aleeas.com">corptangle.latrine895@aleeas.com</a><br>
+            <strong>Project Repository:</strong> <a href="https://github.com/Mastkasin/corptangle" target="_blank" rel="noopener noreferrer">github.com/Mastkasin/corptangle</a>
+        </p>
+
+        <h2>2. What Data We Process &amp; Why (Legal Basis)</h2>
+        <ul>
+            <li>
+                <strong>Rate-Limiting Security Hashes (Art. 6(1)(f) GDPR — Legitimate Interest):</strong>
+                To protect our AI API quota against automated spam and abuse, our server temporarily processes your IP address using a one-way cryptographic hash (HMAC-SHA256) combined with a random daily salt. Plaintext IP addresses are never stored by the application, and all daily hashes are automatically erased every 24 hours.
+            </li>
+            <li>
+                <strong>User-Entered Search Topics (Art. 6(1)(b) / Art. 6(1)(f) GDPR):</strong>
+                When you enter a company, institution, or industry theme and click <em>Discover</em>, that search text is sent via an encrypted <code>POST</code> request (not in the URL) to generate your interactive graph. CorpTangle does not maintain user accounts or store your search queries in any database. <strong>Please enter company or industry names only and do not input personal data.</strong>
+            </li>
+            <li>
+                <strong>Technical Hosting Logs (Art. 6(1)(f) GDPR — Legitimate Interest):</strong>
+                Our hosting provider (Vercel Inc.) processes standard HTTP connection metadata (such as IP address, timestamp, and HTTP status) strictly to deliver the web application and maintain network security.
+            </li>
+        </ul>
+
+        <h2>3. Cookies &amp; Terminal Equipment (ePrivacy / Belgian WEC Art. 129)</h2>
+        <p>
+            CorpTangle does <strong>not</strong> set or read any first-party or third-party cookies, tracking pixels, fingerprinting scripts, or browser storage (<code>localStorage</code> / <code>sessionStorage</code>). In accordance with Article 5(3) of the ePrivacy Directive and Article 129 of the Belgian Electronic Communications Act of 13 June 2005, no cookie consent banner is required.
+        </p>
+
+        <h2>4. Data Recipients &amp; International Transfers</h2>
+        <p>
+            To generate corporate relationship graphs without exposing your browser directly to third-party websites, our serverless backend (executed in <strong>Brussels, Belgium — EU region <code>bru1</code></strong>) communicates server-to-server with:
+        </p>
+        <ul>
+            <li>
+                <strong>Vercel Inc. (United States / EU Edge):</strong> Cloud hosting and serverless infrastructure provider operating under Vercel's Data Processing Addendum (EU-US Data Privacy Framework &amp; Standard Contractual Clauses).
+            </li>
+            <li>
+                <strong>Google LLC (United States):</strong> Processes the entered topic and public context via the <strong>Google Gemini API</strong> to synthesize structured corporate network data, and provides public RSS headlines via Google News RSS. Transfers rely on Google's Data Processing Terms (EU-US Data Privacy Framework &amp; Standard Contractual Clauses).
+            </li>
+            <li>
+                <strong>Wikimedia Foundation, Inc. (United States):</strong> Receives only the company or topic name from our server (never your IP address) to retrieve public Wikipedia summaries.
+            </li>
+        </ul>
+
+        <h2>5. Data Retention</h2>
+        <ul>
+            <li><strong>Rate-limit IP hashes:</strong> Automatically purged every 24 hours (or sooner upon serverless instance restart).</li>
+            <li><strong>Search queries &amp; generated graphs:</strong> Processed transiently in volatile memory to return the response to your browser; not saved in any persistent database.</li>
+            <li><strong>Infrastructure logs:</strong> Retained briefly by Vercel in accordance with its platform security retention schedule.</li>
+        </ul>
+
+        <h2>6. Your Rights Under the GDPR</h2>
+        <p>
+            Under Articles 15 to 22 of the GDPR, you have the right to request access to, rectification of, or erasure of your personal data, as well as the right to restrict or object to processing. Because CorpTangle does not store user accounts or plaintext IP logs, we generally cannot identify individual visitors after a session ends. For any privacy inquiries, contact the maintainer via <a href="mailto:corptangle.latrine895@aleeas.com">corptangle.latrine895@aleeas.com</a> (or open an issue on the <a href="https://github.com/Mastkasin/corptangle/issues" target="_blank" rel="noopener noreferrer">GitHub repository</a> for non-confidential questions).
+        </p>
+        <p>
+            You also have the right to lodge a complaint with your local supervisory authority, in particular the <strong>Belgian Data Protection Authority (Gegevensbeschermingsautoriteit / Autorité de protection des données — GBA/APD)</strong>:<br>
+            Drukpersstraat 35, 1000 Brussels, Belgium • <a href="https://www.dataprotectionauthority.be" target="_blank" rel="noopener noreferrer">www.dataprotectionauthority.be</a>
+        </p>
+
+        <h2>7. AI Accuracy Disclaimer</h2>
+        <p>
+            Network relationships and descriptions displayed on CorpTangle are synthesized dynamically by artificial intelligence from public sources and may contain inaccuracies or omissions. Always verify critical corporate ownership information against official financial or legal registries.
+        </p>
+    </div>
+</body>
+</html>

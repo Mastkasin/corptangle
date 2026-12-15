@@ -79,9 +79,114 @@
         a {
             color: #3498db;
         }
+
+        /* Self-Service GDPR Report Generator */
+        .gdpr-tool {
+            background: rgba(52, 152, 219, 0.08);
+            border: 1px solid rgba(52, 152, 219, 0.3);
+            border-radius: 12px;
+            padding: 20px 22px;
+            margin: 22px 0;
+        }
+        .gdpr-tool h3 {
+            margin: 0 0 6px 0;
+            font-size: 16px;
+            color: #fff;
+        }
+        .gdpr-tool p.tool-desc {
+            margin: 0 0 16px 0;
+            font-size: 13.5px;
+            color: #bbb;
+        }
+        .tool-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .tool-field label {
+            display: block;
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        .tool-field select {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.45);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 9px 10px;
+            font-size: 13.5px;
+            outline: none;
+            box-sizing: border-box;
+        }
+        .tool-field select:focus {
+            border-color: #3498db;
+        }
+        .tool-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .btn-primary {
+            background: #3498db;
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: #e0e0e0;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            padding: 9px 16px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+        #report-status {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #2ecc71;
+            display: none;
+        }
+        #report-preview {
+            margin-top: 12px;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 14px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+            color: #d0d7de;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 280px;
+            overflow-y: auto;
+            display: none;
+        }
+
         @media (max-width: 600px) {
             .container {
                 padding: 24px 20px;
+            }
+            .tool-controls {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -148,9 +253,46 @@
             <li><strong>Infrastructure logs:</strong> Retained briefly by Vercel in accordance with its platform security retention schedule.</li>
         </ul>
 
-        <h2>6. Your Rights Under the GDPR</h2>
+        <h2>6. Your Rights Under the GDPR &amp; Instant Data Report</h2>
         <p>
-            Under Articles 15 to 22 of the GDPR, you have the right to request access to, rectification of, or erasure of your personal data, as well as the right to restrict or object to processing. Because CorpTangle does not store user accounts or plaintext IP logs, we generally cannot identify individual visitors after a session ends. For any privacy inquiries, contact the maintainer via <a href="mailto:corptangle.latrine895@aleeas.com">corptangle.latrine895@aleeas.com</a> (or open an issue on the <a href="https://github.com/Mastkasin/corptangle/issues" target="_blank" rel="noopener noreferrer">GitHub repository</a> for non-confidential questions).
+            Under Articles 15 to 22 of the GDPR, you have the right to request access to, rectification of, or erasure of your personal data, as well as the right to restrict or object to processing. Because CorpTangle does not store user accounts or plaintext IP logs (GDPR Art. 11(2)), we hold zero persistent personal records about visitors.
+        </p>
+
+        <!-- Instant 1-Click GDPR Self-Service Report Tool (Runs 100% Locally in Browser) -->
+        <div class="gdpr-tool" id="gdpr-report-tool">
+            <h3>Instant Self-Service GDPR Report (1-Click)</h3>
+            <p class="tool-desc">
+                Need a machine-readable GDPR confirmation report (Art. 15 Access / Art. 17 Erasure / Art. 20 Portability)? Generate and download your timestamped <code>corptangle_gdpr_report.json</code> instantly right here — generated 100% locally in your browser with zero data sent to our server.
+            </p>
+            <div class="tool-controls">
+                <div class="tool-field">
+                    <label for="gdpr-request-type">Request Type</label>
+                    <select id="gdpr-request-type">
+                        <option value="access">Access &amp; Data Portability (Art. 15 &amp; 20)</option>
+                        <option value="erasure">Erasure / Right to be Forgotten (Art. 17)</option>
+                        <option value="rectification">Rectification / AI Accuracy (Art. 16)</option>
+                        <option value="objection">Objection &amp; Restriction (Art. 18 &amp; 21)</option>
+                        <option value="general">General Privacy Disclosure (Art. 13)</option>
+                    </select>
+                </div>
+                <div class="tool-field">
+                    <label for="gdpr-language">Report Language</label>
+                    <select id="gdpr-language">
+                        <option value="en">English</option>
+                        <option value="nl">Nederlands (België / EU)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="tool-actions">
+                <button type="button" class="btn-primary" onclick="downloadGdprReport()">⬇ Download GDPR Report (.json)</button>
+                <button type="button" class="btn-secondary" onclick="previewGdprReport()">Preview Report</button>
+            </div>
+            <div id="report-status" role="status"></div>
+            <pre id="report-preview"></pre>
+        </div>
+
+        <p>
+            For any personal follow-up or specific privacy inquiry, contact the maintainer via <a href="mailto:corptangle.latrine895@aleeas.com">corptangle.latrine895@aleeas.com</a> (or open an issue on the <a href="https://github.com/Mastkasin/corptangle/issues" target="_blank" rel="noopener noreferrer">GitHub repository</a> for non-confidential questions).
         </p>
         <p>
             You also have the right to lodge a complaint with your local supervisory authority, in particular the <strong>Belgian Data Protection Authority (Gegevensbeschermingsautoriteit / Autorité de protection des données — GBA/APD)</strong>:<br>
@@ -162,5 +304,112 @@
             Network relationships and descriptions displayed on CorpTangle are synthesized dynamically by artificial intelligence from public sources and may contain inaccuracies or omissions. Always verify critical corporate ownership information against official financial or legal registries.
         </p>
     </div>
+
+    <script type="text/javascript">
+        function generateReferenceId() {
+            const now = new Date();
+            const y = now.getUTCFullYear();
+            const m = String(now.getUTCMonth() + 1).padStart(2, '0');
+            const d = String(now.getUTCDate()).padStart(2, '0');
+            let hex = '';
+            if (window.crypto && window.crypto.getRandomValues) {
+                const arr = new Uint8Array(3);
+                window.crypto.getRandomValues(arr);
+                hex = Array.from(arr, b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+            } else {
+                hex = Math.random().toString(16).slice(2, 8).toUpperCase();
+            }
+            return `CT-GDPR-${y}${m}${d}-${hex}`;
+        }
+
+        function buildReportObject() {
+            const requestType = document.getElementById('gdpr-request-type').value;
+            const lang = document.getElementById('gdpr-language').value;
+            const refId = generateReferenceId();
+            const nowUtc = new Date().toISOString();
+
+            const summaries = {
+                en: {
+                    access: "Right of Access & Portability (GDPR Arts. 15 & 20): CorpTangle maintains no user accounts, no persistent database, and no saved search history. We hold 0 persistent personal data records.",
+                    erasure: "Right to Erasure (GDPR Art. 17): Because CorpTangle stores no user profiles, cookies, or search history in any database, no stored personal data exists to erase. Temporary one-way HMAC-SHA256 rate-limit hashes in volatile RAM expire automatically within 24 hours.",
+                    rectification: "Right to Rectification (GDPR Art. 16): Corporate graphs are generated dynamically on demand by AI from public sources (Wikipedia & public news) and are never stored in a database. Correcting public Wikipedia entries updates future lookups automatically.",
+                    objection: "Right to Object & Restrict (GDPR Arts. 18 & 21): CorpTangle uses zero cookies, zero analytics, and zero direct third-party browser requests. Only transient 24-hour salted RAM hashing is used for anti-spam rate limiting (Art. 6(1)(f) Legitimate Interest).",
+                    general: "Privacy Disclosure (GDPR Art. 13): CorpTangle is 100% cookie-free, uses zero browser storage, and proxies all external logo and Wikipedia requests through our EU backend (fra1, Frankfurt)."
+                },
+                nl: {
+                    access: "Recht van inzage & gegevensoverdraagbaarheid (Art. 15 & 20 AVG): CorpTangle beschikt over geen gebruikersaccounts, geen database en geen opgeslagen zoekgeschiedenis. Er zijn 0 permanente persoonsgegevens opgeslagen.",
+                    erasure: "Recht op gegevenswissing (Art. 17 AVG): Omdat CorpTangle geen profielen, cookies of zoekopdrachten opslaat in een database, bestaan er geen opgeslagen persoonsgegevens om te wissen. Tijdelijke HMAC-SHA256 hashes in het werkgeheugen vervallen automatisch binnen 24 uur.",
+                    rectification: "Recht op rectificatie (Art. 16 AVG): Bedrijfsnetwerken worden live door AI gegenereerd op basis van openbare bronnen (Wikipedia en nieuws) en niet opgeslagen in een database. Aanpassingen op Wikipedia worden automatisch overgenomen bij toekomstige zoekopdrachten.",
+                    objection: "Recht van bezwaar & beperking (Art. 18 & 21 AVG): CorpTangle plaatst geen cookies, voert geen tracking uit en maakt geen directe browser-verbindingen met derden. Enkel tijdelijke 24-uurs gehashte rate-limiting in RAM wordt gebruikt tegen misbruik (Art. 6(1)(f) AVG).",
+                    general: "Privacy-informatie (Art. 13 AVG): CorpTangle is 100% cookie-vrij, gebruikt geen browseropslag en verwerkt logo- en Wikipedia-aanvragen via onze EU-server (fra1, Frankfurt)."
+                }
+            };
+
+            return {
+                document_type: lang === 'nl'
+                    ? "AVG / GDPR Betrokkenenverzoek — Bevestigingsrapport"
+                    : "GDPR Data Subject Request — Fulfillment Report",
+                reference_id: refId,
+                generated_at_utc: nowUtc,
+                language: lang,
+                request_category: requestType,
+                summary: summaries[lang][requestType],
+                data_controller: {
+                    application: "CorpTangle",
+                    website: "https://corptangle.vercel.app/",
+                    privacy_policy: "https://corptangle.vercel.app/privacy.html",
+                    maintainer: "Mastkasin",
+                    privacy_contact_alias: "corptangle.latrine895@aleeas.com"
+                },
+                data_inventory_findings: {
+                    user_accounts_stored: 0,
+                    persistent_database_records: 0,
+                    saved_search_history_records: 0,
+                    cookies_or_browser_storage_used: false,
+                    analytics_or_ad_trackers_used: false,
+                    direct_third_party_browser_requests: false
+                },
+                technical_processing_notice: {
+                    rate_limiting: "One-way HMAC-SHA256 hash with a random daily salt in volatile RAM only; purged automatically every 24 hours.",
+                    gdpr_article_11_2_notice: "Under GDPR Article 11(2), because CorpTangle does not keep user accounts or plaintext IP logs, individual web visitors cannot be identified after a session ends.",
+                    serverless_region: "EU — Frankfurt, Germany (Vercel fra1)"
+                },
+                supervisory_authority: {
+                    name: "Belgian Data Protection Authority (Gegevensbeschermingsautoriteit / APD)",
+                    address: "Drukpersstraat 35, 1000 Brussels, Belgium",
+                    website: "https://www.dataprotectionauthority.be"
+                }
+            };
+        }
+
+        function previewGdprReport() {
+            const report = buildReportObject();
+            const previewEl = document.getElementById('report-preview');
+            const statusEl = document.getElementById('report-status');
+            previewEl.textContent = JSON.stringify(report, null, 2);
+            previewEl.style.display = 'block';
+            statusEl.textContent = `Report generated locally (Reference: ${report.reference_id}).`;
+            statusEl.style.display = 'block';
+        }
+
+        function downloadGdprReport() {
+            const report = buildReportObject();
+            const jsonText = JSON.stringify(report, null, 2);
+            const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `corptangle_gdpr_report_${report.reference_id}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            const statusEl = document.getElementById('report-status');
+            statusEl.textContent = `Downloaded corptangle_gdpr_report_${report.reference_id}.json (100% locally generated).`;
+            statusEl.style.display = 'block';
+        }
+    </script>
 </body>
 </html>
